@@ -1,0 +1,475 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'muhammedshhihabudheen@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'admissionNumber', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['student', 'admin'] &&
+        (!('admissionNumber' in data) || (data.admissionNumber is string && data.admissionNumber.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeam(data) {
+      return data.keys().hasAll(['id', 'name', 'colorHex', 'published', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'tagline', 'colorHex', 'logoUrl', 'captainName', 'facultyAdvisor', 'description', 'published', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 16 &&
+        (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 160)) &&
+        (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500)) &&
+        (!('captainName' in data) || (data.captainName is string && data.captainName.size() <= 100)) &&
+        (!('facultyAdvisor' in data) || (data.facultyAdvisor is string && data.facultyAdvisor.size() <= 100)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        data.published is bool &&
+        data.status in ['active', 'archived'] &&
+        (data.status == 'active' || data.published == false) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentPrivate(data) {
+      return data.keys().hasAll(['id', 'admissionNumber', 'name', 'department', 'year', 'teamId', 'overrideLimits', 'overrideMaxIndividual', 'overrideMaxGroup', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'admissionNumber', 'name', 'department', 'year', 'phone', 'email', 'teamId', 'uid', 'overrideLimits', 'overrideMaxIndividual', 'overrideMaxGroup', 'overrideMaxOffStageIndividual', 'overrideMaxOffStageGroup', 'overrideMaxOnStageIndividual', 'overrideMaxOnStageGroup', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.admissionNumber) &&
+        data.id == data.admissionNumber &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 100 &&
+        data.year is string && data.year.size() >= 1 && data.year.size() <= 40 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        isValidId(data.teamId) &&
+        (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
+        data.overrideLimits is bool &&
+        data.overrideMaxIndividual is int && data.overrideMaxIndividual >= 0 && data.overrideMaxIndividual <= 20 &&
+        data.overrideMaxGroup is int && data.overrideMaxGroup >= 0 && data.overrideMaxGroup <= 10 &&
+        (!('overrideMaxOffStageIndividual' in data) || (data.overrideMaxOffStageIndividual is int && data.overrideMaxOffStageIndividual >= 0 && data.overrideMaxOffStageIndividual <= 20)) &&
+        (!('overrideMaxOffStageGroup' in data) || (data.overrideMaxOffStageGroup is int && data.overrideMaxOffStageGroup >= 0 && data.overrideMaxOffStageGroup <= 10)) &&
+        (!('overrideMaxOnStageIndividual' in data) || (data.overrideMaxOnStageIndividual is int && data.overrideMaxOnStageIndividual >= 0 && data.overrideMaxOnStageIndividual <= 20)) &&
+        (!('overrideMaxOnStageGroup' in data) || (data.overrideMaxOnStageGroup is int && data.overrideMaxOnStageGroup >= 0 && data.overrideMaxOnStageGroup <= 10)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentPublic(data) {
+      return data.keys().hasAll(['id', 'admissionNumber', 'name', 'department', 'year', 'teamId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'admissionNumber', 'name', 'department', 'year', 'teamId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.admissionNumber) &&
+        data.id == data.admissionNumber &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 100 &&
+        data.year is string && data.year.size() >= 1 && data.year.size() <= 40 &&
+        isValidId(data.teamId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProgramme(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'artForm', 'maxParticipants', 'dateTime', 'venue', 'rules', 'registrationOpen', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'category', 'stageCategory', 'artForm', 'maxParticipants', 'dateTime', 'venue', 'rules', 'registrationOpen', 'assignedTeamIds', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.category in ['individual', 'group'] &&
+        (!('stageCategory' in data) || data.stageCategory in ['off-stage', 'on-stage']) &&
+        data.artForm is string && data.artForm.size() >= 1 && data.artForm.size() <= 80 &&
+        data.maxParticipants is int && data.maxParticipants >= 1 && data.maxParticipants <= 500 &&
+        data.dateTime is string && data.dateTime.size() >= 1 && data.dateTime.size() <= 80 &&
+        data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 120 &&
+        data.rules is string && data.rules.size() <= 2000 &&
+        data.registrationOpen is bool &&
+        (!('assignedTeamIds' in data) || (data.assignedTeamIds is list && data.assignedTeamIds.size() <= 50 && (data.assignedTeamIds.size() == 0 || data.assignedTeamIds[0] is string))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['id', 'studentId', 'studentName', 'admissionNumber', 'department', 'teamId', 'programmeId', 'programmeName', 'programmeCategory', 'status', 'registeredByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'studentId', 'studentName', 'admissionNumber', 'department', 'teamId', 'programmeId', 'programmeName', 'programmeCategory', 'stageCategory', 'groupName', 'status', 'registeredByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentId) &&
+        isValidId(data.admissionNumber) &&
+        data.studentId == data.admissionNumber &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 100 &&
+        isValidId(data.teamId) &&
+        isValidId(data.programmeId) &&
+        data.programmeName is string && data.programmeName.size() >= 2 && data.programmeName.size() <= 140 &&
+        data.programmeCategory in ['individual', 'group'] &&
+        (!('stageCategory' in data) || data.stageCategory in ['off-stage', 'on-stage']) &&
+        (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 120)) &&
+        data.status in ['confirmed', 'participated', 'cancelled'] &&
+        data.registeredByUid is string && data.registeredByUid.size() >= 1 && data.registeredByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResult(data) {
+      return data.keys().hasAll(['id', 'programmeId', 'programmeName', 'programmeCategory', 'published', 'firstMarks', 'secondMarks', 'thirdMarks', 'specialAwardMarks', 'participationMarks', 'participantIds', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'programmeId', 'programmeName', 'programmeCategory', 'published', 'firstStudentId', 'firstName', 'firstTeamId', 'firstMarks', 'secondStudentId', 'secondName', 'secondTeamId', 'secondMarks', 'thirdStudentId', 'thirdName', 'thirdTeamId', 'thirdMarks', 'specialAwardTitle', 'specialAwardName', 'specialAwardTeamId', 'specialAwardMarks', 'participationMarks', 'participantIds', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.programmeId) &&
+        data.id == data.programmeId &&
+        data.programmeName is string && data.programmeName.size() >= 2 && data.programmeName.size() <= 140 &&
+        data.programmeCategory in ['individual', 'group'] &&
+        data.published is bool &&
+        (!('firstStudentId' in data) || (data.firstStudentId is string && data.firstStudentId.size() <= 64)) &&
+        (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 120)) &&
+        (!('firstTeamId' in data) || (data.firstTeamId is string && data.firstTeamId.size() <= 64)) &&
+        data.firstMarks is number && data.firstMarks >= 0 && data.firstMarks <= 100 &&
+        (!('secondStudentId' in data) || (data.secondStudentId is string && data.secondStudentId.size() <= 64)) &&
+        (!('secondName' in data) || (data.secondName is string && data.secondName.size() <= 120)) &&
+        (!('secondTeamId' in data) || (data.secondTeamId is string && data.secondTeamId.size() <= 64)) &&
+        data.secondMarks is number && data.secondMarks >= 0 && data.secondMarks <= 100 &&
+        (!('thirdStudentId' in data) || (data.thirdStudentId is string && data.thirdStudentId.size() <= 64)) &&
+        (!('thirdName' in data) || (data.thirdName is string && data.thirdName.size() <= 120)) &&
+        (!('thirdTeamId' in data) || (data.thirdTeamId is string && data.thirdTeamId.size() <= 64)) &&
+        data.thirdMarks is number && data.thirdMarks >= 0 && data.thirdMarks <= 100 &&
+        (!('specialAwardTitle' in data) || (data.specialAwardTitle is string && data.specialAwardTitle.size() <= 120)) &&
+        (!('specialAwardName' in data) || (data.specialAwardName is string && data.specialAwardName.size() <= 120)) &&
+        (!('specialAwardTeamId' in data) || (data.specialAwardTeamId is string && data.specialAwardTeamId.size() <= 64)) &&
+        data.specialAwardMarks is number && data.specialAwardMarks >= 0 && data.specialAwardMarks <= 100 &&
+        data.participationMarks is number && data.participationMarks >= 0 && data.participationMarks <= 50 &&
+        data.participantIds is list && data.participantIds.size() <= 150 &&
+        (data.participantIds.size() == 0 || data.participantIds[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamPointLog(data) {
+      return data.keys().hasAll(['id', 'teamId', 'type', 'points', 'reason', 'actorUid', 'actorEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'teamId', 'type', 'points', 'reason', 'actorUid', 'actorEmail', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.teamId) &&
+        data.type in ['bonus', 'deduction'] &&
+        data.points is number && data.points > 0 && data.points <= 500 &&
+        data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 240 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFestivalSettings(data) {
+      return data.keys().hasAll(['id', 'collegeName', 'festivalName', 'academicYear', 'indFirstMarks', 'indSecondMarks', 'indThirdMarks', 'grpFirstMarks', 'grpSecondMarks', 'grpThirdMarks', 'participationMarks', 'maxIndividualPerStudent', 'maxGroupPerStudent', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'collegeName', 'festivalName', 'academicYear', 'tagline', 'venue', 'dates', 'indFirstMarks', 'indSecondMarks', 'indThirdMarks', 'grpFirstMarks', 'grpSecondMarks', 'grpThirdMarks', 'participationMarks', 'maxIndividualPerStudent', 'maxGroupPerStudent', 'maxOffStageIndividual', 'maxOffStageGroup', 'maxOnStageIndividual', 'maxOnStageGroup', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.collegeName is string && data.collegeName.size() >= 2 && data.collegeName.size() <= 160 &&
+        data.festivalName is string && data.festivalName.size() >= 2 && data.festivalName.size() <= 160 &&
+        data.academicYear is string && data.academicYear.size() >= 2 && data.academicYear.size() <= 40 &&
+        (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 240)) &&
+        (!('venue' in data) || (data.venue is string && data.venue.size() <= 160)) &&
+        (!('dates' in data) || (data.dates is string && data.dates.size() <= 120)) &&
+        data.indFirstMarks is number && data.indFirstMarks >= 0 && data.indFirstMarks <= 100 &&
+        data.indSecondMarks is number && data.indSecondMarks >= 0 && data.indSecondMarks <= 100 &&
+        data.indThirdMarks is number && data.indThirdMarks >= 0 && data.indThirdMarks <= 100 &&
+        data.grpFirstMarks is number && data.grpFirstMarks >= 0 && data.grpFirstMarks <= 100 &&
+        data.grpSecondMarks is number && data.grpSecondMarks >= 0 && data.grpSecondMarks <= 100 &&
+        data.grpThirdMarks is number && data.grpThirdMarks >= 0 && data.grpThirdMarks <= 100 &&
+        data.participationMarks is number && data.participationMarks >= 0 && data.participationMarks <= 50 &&
+        data.maxIndividualPerStudent is int && data.maxIndividualPerStudent >= 1 && data.maxIndividualPerStudent <= 20 &&
+        data.maxGroupPerStudent is int && data.maxGroupPerStudent >= 1 && data.maxGroupPerStudent <= 10 &&
+        (!('maxOffStageIndividual' in data) || (data.maxOffStageIndividual is int && data.maxOffStageIndividual >= 1 && data.maxOffStageIndividual <= 20)) &&
+        (!('maxOffStageGroup' in data) || (data.maxOffStageGroup is int && data.maxOffStageGroup >= 1 && data.maxOffStageGroup <= 10)) &&
+        (!('maxOnStageIndividual' in data) || (data.maxOnStageIndividual is int && data.maxOnStageIndividual >= 1 && data.maxOnStageIndividual <= 20)) &&
+        (!('maxOnStageGroup' in data) || (data.maxOnStageGroup is int && data.maxOnStageGroup >= 1 && data.maxOnStageGroup <= 10)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'action', 'targetType', 'targetId', 'details', 'actorUid', 'actorEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'action', 'targetType', 'targetId', 'details', 'actorUid', 'actorEmail', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 500 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+      allow create: if isValidId(uid) && isVerifiedUser() && uid == request.auth.uid && isValidUserAccount(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'student' || isAdmin());
+      allow update: if isValidId(uid) && isVerifiedUser() && isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (uid == request.auth.uid &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'admissionNumber', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow get: if isValidId(teamId) && (resource == null || isAdmin() || existing().published == true);
+      allow list: if request.query.limit <= 500 && (isAdmin() || existing().published == true);
+      allow create: if isValidId(teamId) && isAdmin() && isValidTeam(incoming()) &&
+        incoming().id == teamId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(teamId) && isAdmin() && isValidTeam(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(teamId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (
+        isAdmin() ||
+        (isVerifiedUser() && (
+          existing().uid == request.auth.uid ||
+          (existing().uid == '' && 'email' in existing() && existing().email != '' && existing().email == request.auth.token.email.lower())
+        ))
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          existing().uid == request.auth.uid ||
+          (existing().uid == '' && 'email' in existing() && existing().email != '' && existing().email == request.auth.token.email.lower())
+        )
+      );
+      allow create: if isValidId(studentId) && isVerifiedUser() && isValidStudentPrivate(incoming()) &&
+        incoming().id == studentId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/teams/$(incoming().teamId)) &&
+        existsAfter(/databases/$(database)/documents/studentPublic/$(studentId)) && (
+          isAdmin() || (
+            incoming().uid == request.auth.uid &&
+            incoming().overrideLimits == false &&
+            incoming().overrideMaxIndividual == 3 &&
+            incoming().overrideMaxGroup == 1 &&
+            !('overrideMaxOffStageIndividual' in incoming()) &&
+            !('overrideMaxOffStageGroup' in incoming()) &&
+            !('overrideMaxOnStageIndividual' in incoming()) &&
+            !('overrideMaxOnStageGroup' in incoming())
+          )
+        );
+      allow update: if isValidId(studentId) && isVerifiedUser() && isValidStudentPrivate(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().admissionNumber == existing().admissionNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/teams/$(incoming().teamId)) && (
+          isAdmin() || (
+            existing().uid == '' &&
+            'email' in existing() &&
+            existing().email != '' &&
+            existing().email == request.auth.token.email.lower() &&
+            incoming().uid == request.auth.uid &&
+            incoming().overrideLimits == existing().overrideLimits &&
+            incoming().overrideMaxIndividual == existing().overrideMaxIndividual &&
+            incoming().overrideMaxGroup == existing().overrideMaxGroup &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'updatedAt'])
+          ) || (
+            existing().uid == request.auth.uid &&
+            incoming().uid == existing().uid &&
+            incoming().overrideLimits == existing().overrideLimits &&
+            incoming().overrideMaxIndividual == existing().overrideMaxIndividual &&
+            incoming().overrideMaxGroup == existing().overrideMaxGroup &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'department', 'year', 'teamId', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /studentPublic/{studentId} {
+      allow get: if isValidId(studentId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(studentId) && isVerifiedUser() && isValidStudentPublic(incoming()) &&
+        incoming().id == studentId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/students/$(studentId)) && (
+          isAdmin() ||
+          getAfter(/databases/$(database)/documents/students/$(studentId)).data.uid == request.auth.uid
+        );
+      allow update: if isValidId(studentId) && isVerifiedUser() && isValidStudentPublic(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().admissionNumber == existing().admissionNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            get(/databases/$(database)/documents/students/$(studentId)).data.uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'department', 'year', 'teamId', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /programmes/{programmeId} {
+      allow get: if isValidId(programmeId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(programmeId) && isAdmin() && isValidProgramme(incoming()) &&
+        incoming().id == programmeId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(programmeId) && isAdmin() && isValidProgramme(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(programmeId) && isAdmin();
+    }
+
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && (
+        resource == null ||
+        isAdmin() ||
+        existing().status in ['confirmed', 'participated'] ||
+        (isVerifiedUser() && existing().registeredByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() ||
+        existing().status in ['confirmed', 'participated'] ||
+        (isVerifiedUser() && existing().registeredByUid == request.auth.uid);
+      allow create: if isValidId(registrationId) && isVerifiedUser() && isValidRegistration(incoming()) &&
+        registrationId == incoming().programmeId + '__' + incoming().admissionNumber &&
+        incoming().id == registrationId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/students/$(incoming().studentId)) &&
+        exists(/databases/$(database)/documents/programmes/$(incoming().programmeId)) && (
+          isAdmin() || (
+            incoming().registeredByUid == request.auth.uid &&
+            incoming().status == 'confirmed' &&
+            get(/databases/$(database)/documents/students/$(incoming().studentId)).data.uid == request.auth.uid &&
+            get(/databases/$(database)/documents/programmes/$(incoming().programmeId)).data.registrationOpen == true
+          )
+        );
+      allow update: if isValidId(registrationId) && isVerifiedUser() && isValidRegistration(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().studentId == existing().studentId &&
+        incoming().programmeId == existing().programmeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().registeredByUid == request.auth.uid &&
+            existing().status == 'confirmed' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) || (
+            existing().registeredByUid == request.auth.uid &&
+            existing().status == 'cancelled' &&
+            incoming().status == 'confirmed' &&
+            get(/databases/$(database)/documents/programmes/$(incoming().programmeId)).data.registrationOpen == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'groupName', 'stageCategory', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    match /results/{programmeId} {
+      allow get: if isValidId(programmeId) && (resource == null || isAdmin() || existing().published == true);
+      allow list: if isAdmin() || existing().published == true;
+      allow create: if isValidId(programmeId) && isAdmin() && isValidResult(incoming()) &&
+        incoming().id == programmeId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/programmes/$(programmeId));
+      allow update: if isValidId(programmeId) && isAdmin() && isValidResult(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().programmeId == existing().programmeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(programmeId) && isAdmin();
+    }
+
+    match /teamPointLogs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(logId) && isAdmin() && isValidTeamPointLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/teams/$(incoming().teamId));
+      allow update: if isValidId(logId) && isAdmin() && isValidTeamPointLog(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if request.query.limit <= 50;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidFestivalSettings(incoming()) &&
+        incoming().id == settingId &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

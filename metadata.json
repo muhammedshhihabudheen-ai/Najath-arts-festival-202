@@ -1,0 +1,6 @@
+{
+  "name": "Najath Arts Festival — College Management Portal",
+  "description": "Official Annual Arts Festival Management System for Najath College of Science and Technology covering student registration, programme management, team points, mark entry, results, and automatic tabulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

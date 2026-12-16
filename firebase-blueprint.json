@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized festival administrator account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "TeamLeader": {
+      "title": "TeamLeader",
+      "description": "Authorized team leader scoped to manage students and registrations for one team.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "teamId", "createdAt", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user session profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "team-leader", "admin"] },
+        "admissionNumber": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Festival competing house/team.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "colorHex": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "captainName": { "type": "string", "maxLength": 100 },
+        "facultyAdvisor": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "colorHex", "published", "status", "createdAt", "updatedAt"]
+    },
+    "StudentPrivate": {
+      "title": "StudentPrivate",
+      "description": "Student registration record keyed by unique Admission Number; legacy contact fields remain optional and protected.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "admissionNumber": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 100 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 200 },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "overrideLimits": { "type": "boolean" },
+        "overrideMaxIndividual": { "type": "integer" },
+        "overrideMaxGroup": { "type": "integer" },
+        "overrideMaxOffStageIndividual": { "type": "integer" },
+        "overrideMaxOffStageGroup": { "type": "integer" },
+        "overrideMaxOnStageIndividual": { "type": "integer" },
+        "overrideMaxOnStageGroup": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "admissionNumber", "name", "department", "year", "teamId", "overrideLimits", "overrideMaxIndividual", "overrideMaxGroup", "createdAt", "updatedAt"]
+    },
+    "StudentPublic": {
+      "title": "StudentPublic",
+      "description": "Public non-PII student profile for rankings, participation lists, and results.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "admissionNumber": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "course": { "type": "string", "maxLength": 100 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "admissionNumber", "name", "department", "year", "teamId", "createdAt", "updatedAt"]
+    },
+    "Programme": {
+      "title": "Programme",
+      "description": "Individual or group arts festival competition item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["individual", "group"] },
+        "stageCategory": { "type": "string", "enum": ["off-stage", "on-stage"] },
+        "artForm": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "maxParticipants": { "type": "integer" },
+        "dateTime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "venue": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rules": { "type": "string", "maxLength": 2000 },
+        "registrationOpen": { "type": "boolean" },
+        "assignedTeamIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "artForm", "maxParticipants", "dateTime", "venue", "rules", "registrationOpen", "createdAt", "updatedAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Student entry in a specific festival programme.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "admissionNumber": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "department": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "programmeCategory": { "type": "string", "enum": ["individual", "group"] },
+        "stageCategory": { "type": "string", "enum": ["off-stage", "on-stage"] },
+        "groupName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["confirmed", "participated", "cancelled"] },
+        "registeredByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "studentName", "admissionNumber", "department", "teamId", "programmeId", "programmeName", "programmeCategory", "status", "registeredByUid", "createdAt", "updatedAt"]
+    },
+    "Result": {
+      "title": "Result",
+      "description": "Competition outcome and marks awarded for a programme.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programmeName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "programmeCategory": { "type": "string", "enum": ["individual", "group"] },
+        "published": { "type": "boolean" },
+        "firstStudentId": { "type": "string", "maxLength": 64 },
+        "firstName": { "type": "string", "maxLength": 120 },
+        "firstTeamId": { "type": "string", "maxLength": 64 },
+        "firstMarks": { "type": "number" },
+        "secondStudentId": { "type": "string", "maxLength": 64 },
+        "secondName": { "type": "string", "maxLength": 120 },
+        "secondTeamId": { "type": "string", "maxLength": 64 },
+        "secondMarks": { "type": "number" },
+        "thirdStudentId": { "type": "string", "maxLength": 64 },
+        "thirdName": { "type": "string", "maxLength": 120 },
+        "thirdTeamId": { "type": "string", "maxLength": 64 },
+        "thirdMarks": { "type": "number" },
+        "specialAwardTitle": { "type": "string", "maxLength": 120 },
+        "specialAwardName": { "type": "string", "maxLength": 120 },
+        "specialAwardTeamId": { "type": "string", "maxLength": 64 },
+        "specialAwardMarks": { "type": "number" },
+        "participationMarks": { "type": "number" },
+        "participantIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "programmeId", "programmeName", "programmeCategory", "published", "firstMarks", "secondMarks", "thirdMarks", "specialAwardMarks", "participationMarks", "participantIds", "createdAt", "updatedAt"]
+    },
+    "TeamPointLog": {
+      "title": "TeamPointLog",
+      "description": "Manual bonus or deduction entry for team points.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teamId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["bonus", "deduction"] },
+        "points": { "type": "number" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "teamId", "type", "points", "reason", "actorUid", "actorEmail", "createdAt"]
+    },
+    "FestivalSettings": {
+      "title": "FestivalSettings",
+      "description": "Global festival identity, mark allocation, and participation limits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "collegeName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "festivalName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "academicYear": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "venue": { "type": "string", "maxLength": 160 },
+        "dates": { "type": "string", "maxLength": 120 },
+        "indFirstMarks": { "type": "number" },
+        "indSecondMarks": { "type": "number" },
+        "indThirdMarks": { "type": "number" },
+        "grpFirstMarks": { "type": "number" },
+        "grpSecondMarks": { "type": "number" },
+        "grpThirdMarks": { "type": "number" },
+        "participationMarks": { "type": "number" },
+        "maxIndividualPerStudent": { "type": "integer" },
+        "maxGroupPerStudent": { "type": "integer" },
+        "maxOffStageIndividual": { "type": "integer" },
+        "maxOffStageGroup": { "type": "integer" },
+        "maxOnStageIndividual": { "type": "integer" },
+        "maxOnStageGroup": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "collegeName", "festivalName", "academicYear", "indFirstMarks", "indSecondMarks", "indThirdMarks", "grpFirstMarks", "grpSecondMarks", "grpThirdMarks", "participationMarks", "maxIndividualPerStudent", "maxGroupPerStudent", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "targetType", "targetId", "details", "actorUid", "actorEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Festival admin directory."
+    },
+    "/teamLeaders/{uid}": {
+      "schema": { "$ref": "#/entities/TeamLeader" },
+      "description": "Festival team leader assignments scoped to one team."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Authenticated user account profiles."
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Five competing festival teams."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentPrivate" },
+      "description": "Private student registration records with PII."
+    },
+    "/studentPublic/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentPublic" },
+      "description": "Public non-PII student records for rankings and results."
+    },
+    "/programmes/{programmeId}": {
+      "schema": { "$ref": "#/entities/Programme" },
+      "description": "Festival individual and group programmes."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Student programme participations keyed by programmeId__admissionNumber."
+    },
+    "/results/{programmeId}": {
+      "schema": { "$ref": "#/entities/Result" },
+      "description": "Programme results and awarded marks."
+    },
+    "/teamPointLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TeamPointLog" },
+      "description": "Manual bonus and deduction log entries for team points."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/FestivalSettings" },
+      "description": "Festival global configuration and mark scheme."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Admin audit trail."
+    }
+  }
+}
