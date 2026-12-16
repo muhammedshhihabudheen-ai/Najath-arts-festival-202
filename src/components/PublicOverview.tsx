@@ -28,6 +28,8 @@ import type {
 } from '../types/festival';
 import { TeamLogoBadge } from './TeamLogoBadge';
 import type { AppRoute } from './TopBar';
+import artsTrophyShowcaseImg from '../assets/images/arts_trophy_showcase_1797363207071.jpg';
+import festivalStageHeroImg from '../assets/images/festival_stage_hero_1797363207762.jpg';
 
 interface PublicOverviewProps {
   settings: FestivalSettings;
@@ -119,7 +121,7 @@ export function PublicOverview({
             <div className="lg:col-span-6">
               <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 h-72 sm:h-80 lg:h-full min-h-[300px]">
                 <img
-                  src="/src/assets/images/festival_stage_hero_1797363207762.jpg"
+                  src={festivalStageHeroImg}
                   alt="Najath College of Science and Technology Annual Arts Festival Auditorium Stage"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -284,7 +286,7 @@ export function PublicOverview({
             {/* Trophy visual card */}
             <div className="mt-6 pt-5 border-t border-slate-100 flex items-center gap-4">
               <img
-                src="/src/assets/images/arts_trophy_showcase_1797363207071.jpg"
+                src={artsTrophyShowcaseImg}
                 alt="Annual Arts Festival Championship Trophy"
                 referrerPolicy="no-referrer"
                 className="w-20 h-16 rounded-lg object-cover border border-slate-200 shrink-0"
